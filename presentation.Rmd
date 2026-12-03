@@ -1,0 +1,58 @@
+
+---
+title: "Introduction to Data Visualization Using R"
+author: "Prassan"
+date: "December 3, 2026"
+output:
+  ioslides_presentation:
+    self_contained: true
+---
+
+## Introduction
+
+Data visualization helps us understand information through graphs and charts.
+
+R is a powerful programming language used for statistical computing and data visualization.
+
+## Importance of Data Visualization
+
+- Makes complex data easier to understand.
+- Helps identify patterns and trends.
+- Supports better decision-making.
+- Communicates information effectively.
+
+## Interactive Plotly Chart
+
+Plotly allows us to create interactive charts in R.
+
+```{r setup, include=FALSE}
+library(plotly)
+```
+
+```{r}
+data <- data.frame(
+  Subject = c("Math", "Science", "English", "Computer", "Statistics"),
+  Marks = c(85, 78, 92, 95, 88)
+)
+
+plot_ly(
+  data,
+  x = ~Subject,
+  y = ~Marks,
+  type = "bar",
+  marker = list(color = "steelblue")
+) %>%
+  layout(
+    title = "Student Performance",
+    xaxis = list(title = "Subjects"),
+    yaxis = list(title = "Marks")
+  )
+```
+
+## Conclusion
+
+Data visualization is an essential part of data analysis.
+
+Using R and Plotly, we can create interactive charts that make data easier to explore and understand.
+
+Thank You!
