@@ -1,0 +1,194 @@
+___
+title: “Prediction of Weight Lifting Exercise Quality Using Machine Learning”
+author: "Prassan" 
+output: html_document
+___
+
+# 1. Introduction
+
+The objective of this project is to develop a machine learning model that predicts the manner in which individuals perform weight lifting exercises. The dataset contains measurements collected from accelerometers placed on the belt, forearm, arm and dumbbell of six participants.
+
+Participants performed barbell lifts correctly and incorrectly in five different ways. The objective is to classify each exercise into one of five categories (A, B, C, D and E).
+
+#2. Data Preparation
+
+The training and testing datasets were downloaded and imported into R. The training dataset contains 19,622 observations and 160 variables, while the testing dataset contains 20 observations.
+
+Several columns contained a large proportion of missing values. These columns were removed to improve data quality. Identification and timestamp variables, including user names and window information, were also excluded because they were not required for the prediction task.
+
+After data cleaning, the training dataset contained 19,622 observations and 53 columns, including the target variable classe. The testing dataset contained 20 observations and 52 predictor variables.
+
+
+
+
+
+```{r}
+
+
+# Load libraries
+library(caret)
+library(randomForest)
+library(rpart)
+library(rpart.plot)
+
+# Download datasets
+train_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv"
+
+test_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv"
+
+download.file(train_url, "pml-training.csv", mode = "wb")
+download.file(test_url, "pml-testing.csv", mode = "wb")
+# Load datasets
+training <- read.csv("pml-training.csv", na.strings = c("", "NA"))
+testing <- read.csv("pml-testing.csv", na.strings = c("", "NA"))
+
+# Read datasets
+training <- read.csv("pml-training.csv", na.strings = c("", "NA"))
+testing <- read.csv("pml-testing.csv", na.strings = c("", "NA"))
+
+# Check dimensions
+dim(training)
+dim(testing)
+
+# View first few rows
+head(training)
+
+# Remove columns with mostly missing values
+missing_values <- sapply(training, function(x) mean(is.na(x)))
+
+training_clean <- training[, missing_values < 0.95]
+
+testing_clean <- testing[, names(training_clean)[names(training_clean) != "classe"]]
+
+# Remove identification and timestamp columns
+remove_cols <- c("X", "user_name", "raw_timestamp_part_1",
+                 "raw_timestamp_part_2", "cvtd_timestamp",
+                 "new_window", "num_window")
+
+training_clean <- training_clean[, !names(training_clean) %in% remove_cols]
+
+testing_clean <- testing_clean[, !names(testing_clean) %in% remove_cols]
+
+# Check cleaned data
+dim(training_clean)
+dim(testing_clean)
+
+set.seed(123)
+
+# Split training data
+inTrain <- createDataPartition(
+  training_clean$classe,
+  p = 0.7,
+  list = FALSE
+)
+
+train_set <- training_clean[inTrain, ]
+validation_set <- training_clean[-inTrain, ]
+
+# Configure 5-fold cross-validation
+control <- trainControl(
+  method = "cv",
+  number = 5
+)
+
+# Check dimensions
+dim(train_set)
+dim(validation_set)
+
+set.seed(123)
+```
+
+#3. Model Selection
+
+Random Forest was selected as the classification algorithm. It combines multiple decision trees and determines the final prediction through majority voting.
+
+This method was selected because it can handle complex relationships between sensor measurements and exercise categories. It also provides good classification performance without requiring extensive data preprocessing.
+
+The model was trained using the cleaned training dataset. A value of 100 trees was specified, and the number of variables considered at each split (mtry) was evaluated using cross-validation.
+
+```{r}
+# Train Random Forest model
+model_rf <- train(
+  classe ~ .,
+  data = train_set,
+  method = "rf",
+  trControl = control,
+  ntree = 100
+)
+
+# Display model results
+print(model_rf)
+
+# Generate predictions
+predictions <- predict(model_rf, newdata = validation_set)
+
+# Make factor levels consistent
+predictions <- factor(
+  as.character(predictions),
+  levels = c("A", "B", "C", "D", "E")
+)
+
+actual <- factor(
+  as.character(validation_set$classe),
+  levels = c("A", "B", "C", "D", "E")
+)
+
+# Generate confusion matrix
+confusion <- confusionMatrix(
+  data = predictions,
+  reference = actual
+)
+
+# Display results
+print(confusion)
+
+# Calculate accuracy and error
+accuracy <- confusion$overall["Accuracy"]
+error <- 1 - accuracy
+
+print(accuracy)
+print(error)
+
+
+
+```
+
+#4. Cross-Validation
+
+The cleaned training dataset was divided into two subsets: 70% for model training and 30% for validation.
+
+Five-fold cross-validation was applied to the training subset. The algorithm divided the training data into five groups, using four groups for training and one group for validation in each iteration.
+
+Three values of mtry were evaluated:
+
+* mtry = 2: Accuracy of approximately 98.90%.
+* mtry = 27: Accuracy of approximately 99.07%.
+* mtry = 52: Accuracy of approximately 98.48%.
+
+The model selected mtry = 27 because it achieved the highest cross-validation accuracy.
+
+#5. Model Evaluation
+
+The trained Random Forest model was evaluated using the separate validation dataset containing 5,885 observations.
+
+A confusion matrix was generated to compare predicted exercise categories with their actual categories.
+
+The validation accuracy obtained was approximately 99.27%.
+
+The out-of-sample error was calculated as:
+
+Out-of-sample error = 1 - Accuracy
+
+= 1 - 0.99269533
+
+= 0.007306712
+
+Therefore, the estimated out-of-sample error was approximately 0.73%. This indicates that the model performs well when classifying observations that were not used during model training.
+
+#6. Conclusion
+
+The project successfully developed a Random Forest classification model to predict the quality of weight lifting exercises using accelerometer measurements.
+
+The model achieved approximately 99.07% cross-validation accuracy and 99.27% validation accuracy. The estimated out-of-sample error was approximately 0.73%.
+
+
